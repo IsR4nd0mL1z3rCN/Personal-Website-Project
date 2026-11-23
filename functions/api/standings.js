@@ -1,5 +1,4 @@
-// Pages Function：服务端聚合 F1 数据，结果缓存进 KV
-// 前端只需请求 /api/standings 一次，拿到全部三张表的数据
+// Pages Function：服务端聚合 F1 数据，结果缓存进 KV（带错误回显版）
 const OPENF1 = "https://api.openf1.org/v1";
 const POSITION_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 const CACHE_TTL_MS = 30 * 60 * 1000;
@@ -11,9 +10,9 @@ function pointsOf(r) {
 }
 
 async function fetchJson(url) {
-  const res = await fetch(url);
-  if (res.status === 429) throw new Error("OpenF1 rate limited");
-  if (!res.ok) throw new Error(`OpenF1 HTTP ${res.status}`);
+  const res = await fetch(url, { headers: { "User-Agent": "f1-todo-personal/1.0" } });
+  if (res.status === 429) throw new Error(`OpenF1 限速 429: ${url}`);
+  if (!res.ok) throw new Error(`OpenF1 HTTP ${res.status}: ${url}`);
   return res.json();
 }
 
@@ -39,7 +38,7 @@ async function aggregate() {
     .filter(s => new Date(s.date_start) <= new Date())
     .sort((a, b) => a.date_start.localeCompare(b.date_start));
   const latest = sessions.filter(s => s.session_name === "Race").at(-1);
-  if (!latest) throw new Error("本赛季还没有已结束的分站");
+  if (!latest) throw new Error(`本赛季还没有已结束的分站（${year} 年 Race session 数为 ${races.length}）`);
 
   const drivers = await fetchJson(`${OPENF1}/drivers?session_key=${latest.session_key}`);
   const info = new Map(drivers.map(d => [d.driver_number, {
@@ -84,15 +83,22 @@ async function aggregate() {
 
 export async function onRequestGet({ env }) {
   try {
-    const hit = await env.F1_KV.get("standings", "json");
-    if (hit && Date.now() - hit.cachedAt < CACHE_TTL_MS) {
-      return Response.json({ ...hit.data, cached: true });
-    }
-  } catch { /* KV 没绑定或读失败：降级为现算 */ }
+    try {
+      const hit = await env.F1_KV.get("standings", "json");
+      if (hit && Date.now() - hit.cachedAt < CACHE_TTL_MS) {
+        return Response.json({ ...hit.data, cached: true });
+      }
+    } catch { /* KV 未绑定：降级现算 */ }
 
-  const data = await aggregate();
-  try {
-    await env.F1_KV.put("standings", JSON.stringify({ cachedAt: Date.now(), data }));
-  } catch { /* 写失败不影响本次返回 */ }
-  return Response.json({ ...data, cached: false });
+    const data = await aggregate();
+    try {
+      await env.F1_KV.put("standings", JSON.stringify({ cachedAt: Date.now(), data }));
+    } catch { /* 写失败不影响返回 */ }
+    return Response.json({ ...data, cached: false });
+  } catch (e) {
+    return Response.json(
+      { error: e && e.message ? e.message : String(e) },
+      { status: 500 }
+    );
+  }
 }
