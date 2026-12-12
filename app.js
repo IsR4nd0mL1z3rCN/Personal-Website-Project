@@ -90,13 +90,15 @@ document.querySelectorAll("[data-view-link]").forEach(el => {
 const esc = s => String(s).replace(/[&<>"]/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-// 名次行：平行四边形名次芯片（P1 金 / P2 银 / P3 铜），time 仅正赛结果表传入
-const rkRow = (pos, name, team, pts, cls = "", time = undefined) => `
+// 名次行：平行四边形名次芯片（锁定前三金/银/铜），time 仅正赛结果表传入，max/gap 仅车手榜传入
+const rkRow = (pos, name, team, pts, cls = "", time = undefined, max = undefined, gap = undefined) => `
   <tr class="${cls}">
     <td class="pos"><span class="rk">${pos}</span></td>
     <td>${esc(name)}</td>
     <td class="team">${esc(team)}</td>
     <td class="pts">${pts}</td>
+    ${max !== undefined ? `<td class="max">${max}</td>` : ""}
+    ${gap !== undefined ? `<td class="gap">${gap > 0 ? "-" + gap : "—"}</td>` : ""}
     ${time !== undefined ? `<td class="time">${esc(time)}</td>` : ""}
   </tr>`;
 
@@ -112,8 +114,11 @@ async function loadF1() {
     if (!res.ok) throw new Error(`API ${res.status}`);
     const data = await res.json();
 
-    dBody.innerHTML = data.driverStandings.map((d, i) =>
-      rkRow(i + 1, d.name, d.team, d.pts, d.locked ? `p${i + 1}` : "")).join("");
+    dBody.innerHTML =
+      `<tr class="colhead"><td>POS</td><td>DRIVER</td><td>TEAM</td><td class="pts">PTS</td><td class="max">MAX</td><td class="gap">GAP</td></tr>` +
+      data.driverStandings.map((d, i) =>
+        rkRow(i + 1, d.name, d.team, d.pts, d.locked ? `p${i + 1}` : "",
+          undefined, d.max, d.gap)).join("");
 
     cBody.innerHTML = data.constructorStandings.map((c, i) =>
       rkRow(i + 1, c.team, "", c.pts, `p${i + 1}`)).join("");
