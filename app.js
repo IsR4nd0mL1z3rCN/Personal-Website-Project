@@ -46,7 +46,7 @@ const T = {
   },
 };
 
-let lang = localStorage.getItem(LANG_KEY) || "zh";
+let lang = localStorage.getItem(LANG_KEY) || "en";
 const t = k => T[lang][k];
 
 function applyLang() {
