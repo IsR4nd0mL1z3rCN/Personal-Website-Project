@@ -90,13 +90,14 @@ document.querySelectorAll("[data-view-link]").forEach(el => {
 const esc = s => String(s).replace(/[&<>"]/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-// 名次行：平行四边形名次芯片（P1 橙红 / P2-3 白底）
-const rkRow = (pos, name, team, pts, cls = "") => `
+// 名次行：平行四边形名次芯片（P1 金 / P2 银 / P3 铜），time 仅正赛结果表传入
+const rkRow = (pos, name, team, pts, cls = "", time = undefined) => `
   <tr class="${cls}">
     <td class="pos"><span class="rk">${pos}</span></td>
     <td>${esc(name)}</td>
     <td class="team">${esc(team)}</td>
     <td class="pts">${pts}</td>
+    ${time !== undefined ? `<td class="time">${esc(time)}</td>` : ""}
   </tr>`;
 
 /* ================= F1 数据（1 个请求拿全部） ================= */
@@ -117,11 +118,14 @@ async function loadF1() {
     cBody.innerHTML = data.constructorStandings.map((c, i) =>
       rkRow(i + 1, c.team, "", c.pts, `p${i + 1}`)).join("");
 
+    const hasTime = !!data.latest.hasTime;
     rBody.innerHTML =
-      `<tr><td colspan="4" style="color:var(--accent);font-weight:700;padding-bottom:12px">${esc(data.latest.title)}</td></tr>` +
+      `<tr><td colspan="${hasTime ? 5 : 4}" style="color:var(--accent);font-weight:700;padding-bottom:12px">${esc(data.latest.title)}</td></tr>` +
+      (hasTime ? `<tr class="colhead"><td>POS</td><td>DRIVER</td><td>TEAM</td><td style="text-align:right">PTS</td><td class="time">TIME</td></tr>` : "") +
       data.latest.results.map(r =>
         rkRow(r.position, r.name, r.team, r.points,
-          typeof r.position === "number" ? `p${r.position}` : "")).join("");
+          typeof r.position === "number" ? `p${r.position}` : "",
+          hasTime ? (r.time ?? "—") : undefined)).join("");
   } catch (e) {
     console.error("F1 数据加载失败", e);
     const msg = `<tr><td colspan="4" style="color:var(--ink-dim)">${esc(t("loadFail")(e.message))}</td></tr>`;
