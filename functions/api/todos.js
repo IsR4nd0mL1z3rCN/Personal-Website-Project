@@ -1,4 +1,5 @@
 // Pages Function：Todo 列表服务端存储（KV），用口令保护
+// 同一命名空间 F1_KV，key 与 F1 缓存分开
 const KV_KEY = "todos";
 
 function unauthorized() {
@@ -10,6 +11,7 @@ function getKey(request) {
 }
 
 function checkAuth(env, request) {
+  // env.TODO_KEY 是在 Cloudflare 面板配置的 Secret，不进代码仓库
   return env.TODO_KEY && getKey(request) === env.TODO_KEY;
 }
 
@@ -28,6 +30,7 @@ export async function onRequestPut({ env, request }) {
   if (!Array.isArray(body.todos)) {
     return Response.json({ error: "todos 必须是数组" }, { status: 400 });
   }
+  // 简单清洗：防注入、限长度、限量
   const cleaned = body.todos.slice(0, 500).map(t => ({
     id: Number(t.id) || Date.now(),
     text: String(t.text).slice(0, 200),
