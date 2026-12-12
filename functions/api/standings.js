@@ -28,16 +28,16 @@ function effectiveTtl(data) {
 
 async function aggregate() {
   const year = new Date().getFullYear();
-    const [races, sprints, meetings] = await Promise.all([
+  const [races, sprints, meetings] = await Promise.all([
     fetchJson(`${OPENF1}/sessions?year=${year}&session_name=Race`),
     fetchJson(`${OPENF1}/sessions?year=${year}&session_name=Sprint`),
     fetchJson(`${OPENF1}/meetings?year=${year}`),
   ]);
-  // 剩余最多可拿积分：正赛 25/场 + 冲刺赛 8/场（用于"前三锁定"判定）
-  const now = Date.now();
+  // 剩余最多可拿积分：正赛 25/场 + 冲刺赛 8/场（用于"前三锁定"与"理论最高"判定）
+  const nowMs = Date.now();
   const maxRemaining =
-    races.filter(s => !s.is_cancelled && new Date(s.date_start) > now).length * 25 +
-    sprints.filter(s => !s.is_cancelled && new Date(s.date_start) > now).length * 8;
+    races.filter(s => !s.is_cancelled && new Date(s.date_start) > nowMs).length * 25 +
+    sprints.filter(s => !s.is_cancelled && new Date(s.date_start) > nowMs).length * 8;
   const meetingName = new Map(meetings.map(m => [m.meeting_key, m.meeting_name]));
   const sessions = races
     .filter(s => !s.is_cancelled && new Date(s.date_start) <= new Date())
@@ -52,18 +52,18 @@ async function aggregate() {
     ? { title: meetingName.get(next.meeting_key) || next.location, date: next.date_start.slice(0, 10) }
     : null;
 
-  // 从最新一场往回找：车手榜、车队榜、本站成绩三样都齐全才采用（最多回看 3 场）
+  // 从最新一场往回找：车手榜 + 本站成绩齐全才采用（最多回看 3 场）
+  // 注意：不用 championship_teams（该 beta 接口缺阿布扎比站数据），车队榜由车手积分聚合
   let pick = null;
   for (let i = sessions.length - 1; i >= Math.max(0, sessions.length - 3); i--) {
     const s = sessions[i];
-    const [dr, tr, sr] = await Promise.all([
+    const [dr, sr] = await Promise.all([
       fetchJson(`${OPENF1}/championship_drivers?session_key=${s.session_key}`).catch(() => []),
-      fetchJson(`${OPENF1}/championship_teams?session_key=${s.session_key}`).catch(() => []),
       fetchJson(`${OPENF1}/session_result?session_key=${s.session_key}`).catch(() => []),
     ]);
-    if (dr.length && tr.length && sr.length) { pick = { s, dr, tr, sr }; break; }
+    if (dr.length && sr.length) { pick = { s, dr, sr }; break; }
   }
-  if (!pick) throw new Error("OpenF1 官方成绩尚未齐全（正赛结束后几分钟才更新，请稍后再试）");
+  if (!pick) throw new Error("OpenF1 官方成绩尚未发布（正赛结束后几分钟才更新，请稍后再试）");
 
   const drivers = await fetchJson(`${OPENF1}/drivers?session_key=${pick.s.session_key}`);
   const info = new Map(drivers.map(d => [d.driver_number, {
@@ -72,7 +72,7 @@ async function aggregate() {
   }]));
   const meta = n => info.get(n) || { name: `#${n}`, team: "—" };
 
-  // OpenF1 没有完赛时间：尝试从 Ergast 系（jolpica）按车号+日期合并 Time 字段
+  // OpenF1 没有完赛时间：尝试从 Ergast 系（jolpi.ca）按车号+日期合并 Time 字段
   // 拿不到就静默降级——前端会隐藏时间列
   const ergastTimes = new Map();
   try {
@@ -107,20 +107,32 @@ async function aggregate() {
       hasTime: results.some(r => r.time),         // 没时间数据时前端隐藏该列
       results,
     },
-        driverStandings: (() => {
+    driverStandings: (() => {
       const rows = pick.dr
         .sort((a, b) => a.position_current - b.position_current)
         .map(r => ({ ...meta(r.driver_number), pts: num(r.points_current), locked: false }));
       // 锁定判定：积分 > 下一名当前积分 + 剩余最多可拿积分 → 这个名次板上钉钉
+      // max = 理论最高（当前 + 剩余最多），gap = 距榜首
+      const leader = rows[0]?.pts ?? 0;
       rows.forEach((d, i) => {
         const next = rows[i + 1];
         d.locked = next ? d.pts > next.pts + maxRemaining : false;
+        d.max = num(d.pts + maxRemaining);
+        d.gap = num(Math.max(0, leader - d.pts));
       });
       return rows;
     })(),
-    constructorStandings: pick.tr
-      .sort((a, b) => a.position_current - b.position_current)
-      .map(r => ({ team: r.team_name, pts: num(r.points_current) })),
+    // 车队榜由车手积分按队聚合（= 两名车手之和，与官方口径一致；
+    // 不依赖 championship_teams——该 beta 接口缺阿布扎比站数据）
+    constructorStandings: (() => {
+      const byTeam = new Map();
+      for (const r of pick.dr) {
+        const team = meta(r.driver_number).team;
+        byTeam.set(team, (byTeam.get(team) || 0) + num(r.points_current));
+      }
+      return [...byTeam.entries()].sort((a, b) => b[1] - a[1])
+        .map(([team, pts]) => ({ team, pts }));
+    })(),
   };
 }
 
