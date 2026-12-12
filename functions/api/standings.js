@@ -66,22 +66,40 @@ async function aggregate() {
   }]));
   const meta = n => info.get(n) || { name: `#${n}`, team: "—" };
 
+  // OpenF1 没有完赛时间：尝试从 Ergast 系（jolpica）按车号+日期合并 Time 字段
+  // 拿不到就静默降级——前端会隐藏时间列
+  const ergastTimes = new Map();
+  try {
+    const er = await fetchJson(`https://api.jolpi.ca/ergast/f1/current/results.json?limit=100`)
+      .catch(() => null);
+    const race = er?.MRData?.RaceTable?.Races?.at(-1);
+    if (race && race.date === pick.s.date_start.slice(0, 10)) {
+      for (const r of race.Results) {
+        if (r.Time?.time) ergastTimes.set(Number(r.number), r.Time.time);
+      }
+    }
+  } catch { /* 时间列降级隐藏 */ }
+
+  const results = pick.sr
+    .map(r => ({
+      position: r.position === null
+        ? (r.dsq ? "DSQ" : r.dns ? "DNS" : "DNF")
+        : r.position,
+      points: num(r.points),
+      time: ergastTimes.get(r.driver_number) ?? null,
+      ...meta(r.driver_number),
+    }))
+    .sort((a, b) => (typeof a.position === "number" ? a.position : 999) -
+                     (typeof b.position === "number" ? b.position : 999));
+
   return {
     updatedAt: new Date().toISOString(),
     nextRaceAt: next ? next.date_start : null,   // ISO 时间串，TTL 决策用
     nextRace,                                     // 人类可读，留给前端展示用
     latest: {
       title: `${meetingName.get(pick.s.meeting_key) || pick.s.location} · ${pick.s.country_name} · ${pick.s.date_start.slice(0, 10)}`,
-      results: pick.sr
-        .map(r => ({
-          position: r.position === null
-            ? (r.dsq ? "DSQ" : r.dns ? "DNS" : "DNF")
-            : r.position,
-          points: num(r.points),
-          ...meta(r.driver_number),
-        }))
-        .sort((a, b) => (typeof a.position === "number" ? a.position : 999) -
-                         (typeof b.position === "number" ? b.position : 999)),
+      hasTime: results.some(r => r.time),         // 没时间数据时前端隐藏该列
+      results,
     },
     driverStandings: pick.dr
       .sort((a, b) => a.position_current - b.position_current)
