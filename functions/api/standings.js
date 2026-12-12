@@ -28,10 +28,16 @@ function effectiveTtl(data) {
 
 async function aggregate() {
   const year = new Date().getFullYear();
-  const [races, meetings] = await Promise.all([
+    const [races, sprints, meetings] = await Promise.all([
     fetchJson(`${OPENF1}/sessions?year=${year}&session_name=Race`),
+    fetchJson(`${OPENF1}/sessions?year=${year}&session_name=Sprint`),
     fetchJson(`${OPENF1}/meetings?year=${year}`),
   ]);
+  // 剩余最多可拿积分：正赛 25/场 + 冲刺赛 8/场（用于"前三锁定"判定）
+  const now = Date.now();
+  const maxRemaining =
+    races.filter(s => !s.is_cancelled && new Date(s.date_start) > now).length * 25 +
+    sprints.filter(s => !s.is_cancelled && new Date(s.date_start) > now).length * 8;
   const meetingName = new Map(meetings.map(m => [m.meeting_key, m.meeting_name]));
   const sessions = races
     .filter(s => !s.is_cancelled && new Date(s.date_start) <= new Date())
@@ -101,9 +107,17 @@ async function aggregate() {
       hasTime: results.some(r => r.time),         // 没时间数据时前端隐藏该列
       results,
     },
-    driverStandings: pick.dr
-      .sort((a, b) => a.position_current - b.position_current)
-      .map(r => ({ ...meta(r.driver_number), pts: num(r.points_current) })),
+        driverStandings: (() => {
+      const rows = pick.dr
+        .sort((a, b) => a.position_current - b.position_current)
+        .map(r => ({ ...meta(r.driver_number), pts: num(r.points_current), locked: false }));
+      // 锁定判定：积分 > 下一名当前积分 + 剩余最多可拿积分 → 这个名次板上钉钉
+      rows.forEach((d, i) => {
+        const next = rows[i + 1];
+        d.locked = next ? d.pts > next.pts + maxRemaining : false;
+      });
+      return rows;
+    })(),
     constructorStandings: pick.tr
       .sort((a, b) => a.position_current - b.position_current)
       .map(r => ({ team: r.team_name, pts: num(r.points_current) })),
