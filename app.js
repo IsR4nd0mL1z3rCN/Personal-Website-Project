@@ -113,7 +113,7 @@ async function loadF1() {
     const data = await res.json();
 
     dBody.innerHTML = data.driverStandings.map((d, i) =>
-      rkRow(i + 1, d.name, d.team, d.pts, `p${i + 1}`)).join("");
+      rkRow(i + 1, d.name, d.team, d.pts, d.locked ? `p${i + 1}` : "")).join("");
 
     cBody.innerHTML = data.constructorStandings.map((c, i) =>
       rkRow(i + 1, c.team, "", c.pts, `p${i + 1}`)).join("");
