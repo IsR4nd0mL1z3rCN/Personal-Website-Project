@@ -1,10 +1,12 @@
 // Pages Function：F1 数据聚合（OpenF1 官方接口），结果缓存进 KV
-// v2（12-12）：429/5xx 指数退避重试（根治冷启动 500）；三样数据齐才接受该场次（根治车队榜空）
+// v3（12-12）：智能 TTL——平时缓存 7 天，比赛周末（正赛 ±3 天）缓存 10 分钟
+// v2：429/5xx 指数退避重试；三样数据齐才接受该场次
 const OPENF1 = "https://api.openf1.org/v1";
-const CACHE_TTL_MS = 30 * 60 * 1000;
+const NORMAL_TTL = 7 * 24 * 60 * 60 * 1000;   // 平时：7 天
+const WEEKEND_TTL = 10 * 60 * 1000;           // 比赛周末：10 分钟
+const WEEKEND_WINDOW = 3 * 24 * 60 * 60 * 1000; // 正赛前 3 天 ~ 后 3 天算比赛周末
 
-// 429/5xx 指数退避重试：OpenF1 免费档 3 req/s、30 req/min，
-// 且按出口 IP 限流——Cloudflare 共享 IP 很容易被别人消耗掉额度
+// 429/5xx 指数退避重试：OpenF1 免费档 3 req/s、30 req/min，按出口 IP 限流
 async function fetchJson(url, attempt = 0) {
   const res = await fetch(url, { headers: { "User-Agent": "f1-todo-personal/1.0" } });
   if ((res.status === 429 || res.status >= 500) && attempt < 4) {
@@ -17,6 +19,13 @@ async function fetchJson(url, attempt = 0) {
 
 const num = p => Math.round(Number(p || 0) * 10) / 10;
 
+// 根据缓存里记录的下一场正赛时间，决定当前该用哪档 TTL
+function effectiveTtl(data) {
+  if (!data || !data.nextRaceAt) return NORMAL_TTL;   // 赛季结束：永远走平时档
+  const dist = Math.abs(Date.now() - new Date(data.nextRaceAt).getTime());
+  return dist < WEEKEND_WINDOW ? WEEKEND_TTL : NORMAL_TTL;
+}
+
 async function aggregate() {
   const year = new Date().getFullYear();
   const [races, meetings] = await Promise.all([
@@ -28,6 +37,14 @@ async function aggregate() {
     .filter(s => !s.is_cancelled && new Date(s.date_start) <= new Date())
     .sort((a, b) => a.date_start.localeCompare(b.date_start));
   if (!sessions.length) throw new Error(`${year} 赛季还没有已结束的正赛`);
+
+  // 下一场正赛（缓存里带上它，供 TTL 决策；赛历无下一场则为 null）
+  const next = races
+    .filter(s => !s.is_cancelled && new Date(s.date_start) > new Date())
+    .sort((a, b) => a.date_start.localeCompare(b.date_start))[0];
+  const nextRace = next
+    ? { title: meetingName.get(next.meeting_key) || next.location, date: next.date_start.slice(0, 10) }
+    : null;
 
   // 从最新一场往回找：车手榜、车队榜、本站成绩三样都齐全才采用（最多回看 3 场）
   let pick = null;
@@ -51,6 +68,8 @@ async function aggregate() {
 
   return {
     updatedAt: new Date().toISOString(),
+    nextRaceAt: next ? next.date_start : null,   // ISO 时间串，TTL 决策用
+    nextRace,                                     // 人类可读，留给前端展示用
     latest: {
       title: `${meetingName.get(pick.s.meeting_key) || pick.s.location} · ${pick.s.country_name} · ${pick.s.date_start.slice(0, 10)}`,
       results: pick.sr
@@ -76,7 +95,7 @@ async function aggregate() {
 export async function onRequestGet({ env }) {
   try {
     const hit = await env.F1_KV.get("standings", "json");
-    if (hit && Date.now() - hit.cachedAt < CACHE_TTL_MS) {
+    if (hit && Date.now() - hit.cachedAt < effectiveTtl(hit.data)) {
       return Response.json({ ...hit.data, cached: true });
     }
   } catch { /* KV 未绑定：降级现算 */ }
