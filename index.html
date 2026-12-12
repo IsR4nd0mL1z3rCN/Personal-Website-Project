@@ -3,49 +3,79 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>F1 · Todo</title>
+  <title>Seanmvp · Personal</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="logo">F1<span>Todo</span></div>
+    <div class="logo" data-view-link="home"><span class="dia"></span>SEANMVP</div>
     <nav class="tabs">
-      <button class="tab active" data-view="f1">F1 Results</button>
-      <button class="tab" data-view="todo">TodoList</button>
+      <button class="tab" data-view="home"><i>00</i>Home</button>
+      <button class="tab" data-view="f1"><i>01</i>F1</button>
+      <button class="tab" data-view="todo"><i>02</i>TXT</button>
+      <button id="lang-toggle" class="lang-btn" title="language">EN</button>
     </nav>
   </header>
 
+  <!-- ======== Home：模块网格 ======== -->
+  <main id="view-home" class="view">
+    <p class="slogan">a personal site<br>that grows.</p>
+    <section class="modules">
+      <div class="module-card" data-view-link="f1">
+        <span class="dia dia-lg"></span>
+        <h3>F1 / Results</h3>
+        <p data-i18n="m1desc">赛季积分榜 · 最近一站正赛 · 比赛周末自动加速更新</p>
+        <span class="go">enter →</span>
+      </div>
+      <div class="module-card" data-view-link="todo">
+        <span class="dia dia-lg"></span>
+        <h3>Cloud TXT</h3>
+        <p data-i18n="m2desc">云端备忘 · 跨设备同步 · 一个方框标记完成</p>
+        <span class="go">enter →</span>
+      </div>
+      <div class="module-card placeholder">
+        <span class="plus">＋</span>
+        <h3>Next Module</h3>
+        <p data-i18n="m3desc">想加什么告诉我：相册、书签、计时器、小游戏…</p>
+      </div>
+    </section>
+  </main>
+
   <!-- ======== F1 视图 ======== -->
-  <main id="view-f1" class="view">
+  <main id="view-f1" class="view hidden">
     <section class="standings-row">
       <div class="panel">
-        <h2>车手积分榜</h2>
+        <h2><span class="dia"></span><span data-i18n="f1drivers">车手积分榜</span></h2>
         <table id="driver-standings"><tbody></tbody></table>
       </div>
       <div class="panel">
-        <h2>车队积分榜</h2>
+        <h2><span class="dia"></span><span data-i18n="f1teams">车队积分榜</span></h2>
         <table id="constructor-standings"><tbody></tbody></table>
       </div>
     </section>
     <section class="panel">
-      <h2>最近一站 · 正赛结果</h2>
+      <h2><span class="dia"></span><span data-i18n="f1latest">最近一站 · 正赛结果</span></h2>
       <table id="latest-race"><tbody></tbody></table>
     </section>
   </main>
 
-  <!-- ======== Todo 视图 ======== -->
+  <!-- ======== Cloud TXT 视图 ======== -->
   <main id="view-todo" class="view hidden">
-    <div class="panel todo-panel">
-      <form id="todo-form">
-        <input id="todo-input" type="text" placeholder="要做点什么？" autocomplete="off">
-        <button type="submit">添加</button>
-      </form>
+    <div class="txt-panel">
+      <div class="txt-head">
+        <span class="txt-title">CLOUD.TXT</span>
+        <span id="sync-state" class="sync-state">local</span>
+      </div>
       <ul id="todo-list"></ul>
-      <p id="todo-empty" class="empty">还没有任务，加一个吧。</p>
+      <p id="todo-empty" class="empty" data-i18n="txtempty">空的。添加第一行。</p>
+      <form id="todo-form">
+        <input id="todo-input" type="text" data-i18n-ph="addline" placeholder="add a line…" autocomplete="off" maxlength="200">
+        <button type="submit" aria-label="添加">＋</button>
+      </form>
     </div>
   </main>
 
-  <footer class="foot">数据来源：OpenF1 · 服务端缓存于 Cloudflare KV · 部署于 Cloudflare Pages</footer>
+  <footer class="foot">seanmvp · powered by cloudflare · data: openf1</footer>
   <script src="app.js"></script>
 </body>
 </html>
