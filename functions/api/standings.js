@@ -1,10 +1,16 @@
 // Pages Function：F1 数据聚合（OpenF1 官方接口），结果缓存进 KV
+// v2（12-12）：429/5xx 指数退避重试（根治冷启动 500）；三样数据齐才接受该场次（根治车队榜空）
 const OPENF1 = "https://api.openf1.org/v1";
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
-async function fetchJson(url) {
+// 429/5xx 指数退避重试：OpenF1 免费档 3 req/s、30 req/min，
+// 且按出口 IP 限流——Cloudflare 共享 IP 很容易被别人消耗掉额度
+async function fetchJson(url, attempt = 0) {
   const res = await fetch(url, { headers: { "User-Agent": "f1-todo-personal/1.0" } });
-  if (res.status === 429) throw new Error(`OpenF1 限速 429: ${url}`);
+  if ((res.status === 429 || res.status >= 500) && attempt < 4) {
+    await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
+    return fetchJson(url, attempt + 1);
+  }
   if (!res.ok) throw new Error(`OpenF1 HTTP ${res.status}: ${url}`);
   return res.json();
 }
@@ -23,7 +29,7 @@ async function aggregate() {
     .sort((a, b) => a.date_start.localeCompare(b.date_start));
   if (!sessions.length) throw new Error(`${year} 赛季还没有已结束的正赛`);
 
-  // 从最新一场往回找，跳过官方成绩还没发布的场次（最多回看 3 场）
+  // 从最新一场往回找：车手榜、车队榜、本站成绩三样都齐全才采用（最多回看 3 场）
   let pick = null;
   for (let i = sessions.length - 1; i >= Math.max(0, sessions.length - 3); i--) {
     const s = sessions[i];
@@ -32,9 +38,9 @@ async function aggregate() {
       fetchJson(`${OPENF1}/championship_teams?session_key=${s.session_key}`).catch(() => []),
       fetchJson(`${OPENF1}/session_result?session_key=${s.session_key}`).catch(() => []),
     ]);
-    if (dr.length && sr.length) { pick = { s, dr, tr, sr }; break; }
+    if (dr.length && tr.length && sr.length) { pick = { s, dr, tr, sr }; break; }
   }
-  if (!pick) throw new Error("OpenF1 官方成绩尚未发布（正赛结束后几分钟才更新，请稍后再试）");
+  if (!pick) throw new Error("OpenF1 官方成绩尚未齐全（正赛结束后几分钟才更新，请稍后再试）");
 
   const drivers = await fetchJson(`${OPENF1}/drivers?session_key=${pick.s.session_key}`);
   const info = new Map(drivers.map(d => [d.driver_number, {
