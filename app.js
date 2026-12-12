@@ -86,9 +86,6 @@ document.querySelectorAll("[data-view-link]").forEach(el => {
   el.addEventListener("click", () => switchView(el.dataset.viewLink));
 });
 
-switchView(localStorage.getItem(VIEW_KEY) || "home");
-applyLang();
-
 /* ================= 工具 ================= */
 const esc = s => String(s).replace(/[&<>"]/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -250,5 +247,8 @@ document.getElementById("todo-list").addEventListener("click", e => {
   saveTodos();
 });
 
+/* ================= 初始化（顺序敏感：声明都完成后才执行） ================= */
+switchView(localStorage.getItem(VIEW_KEY) || "home");
 renderTodos();
 initTodos();
+applyLang();
