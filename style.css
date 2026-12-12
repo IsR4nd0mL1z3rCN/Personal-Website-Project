@@ -9,7 +9,7 @@
   --ink-dim: #8b91a3;
   --line: rgba(255, 255, 255, 0.10);
   --accent: #3ec6ff;   /* 青蓝：标题发光 / 选中 / check */
-  --hot: #ff4d5e;      /* 橙红：仅当前项/第一名高亮 */
+  --hot: #ff4d5e;      /* 橙红：仅当前项高亮 */
   --num: "SF Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
 }
 
@@ -191,7 +191,48 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; }
 td { padding: 8px 8px; border-bottom: 1px solid var(--line); }
 tr:last-child td { border-bottom: none; }
 td.pos { width: 52px; }
-/* 名次芯片：平行四边形，P1 橙红、P2/3 白底黑字、其余暗色 */
+
+/* ===== 行光效：从左侧排名数字开始的横向光束，向右渐弱 =====
+   默认白光；p1 金 / p2 银 / p3 铜 */
+#driver-standings tr,
+#constructor-standings tr,
+#latest-race tr {
+  background: linear-gradient(90deg,
+    rgba(255,255,255,0.14), rgba(255,255,255,0.04) 42%, transparent 70%);
+}
+tr.p1 { background: linear-gradient(90deg,
+  rgba(255,196,64,0.48), rgba(255,196,64,0.12) 42%, transparent 70%); }
+tr.p2 { background: linear-gradient(90deg,
+  rgba(212,218,230,0.42), rgba(212,218,230,0.09) 42%, transparent 70%); }
+tr.p3 { background: linear-gradient(90deg,
+  rgba(228,152,88,0.42), rgba(228,152,88,0.09) 42%, transparent 70%); }
+tr:hover { filter: brightness(1.3); }
+
+/* 积分区蓝光：从右向左（数字在右侧） */
+td.pts {
+  background: linear-gradient(270deg,
+    rgba(62,198,255,0.38), rgba(62,198,255,0.06) 45%, transparent 75%);
+}
+
+/* 完赛时间列 */
+td.time {
+  text-align: right;
+  font-family: var(--num);
+  font-size: 12px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  width: 110px;
+}
+/* 表头小字行（仅正赛结果有时间列时出现） */
+tr.colhead td {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  padding-bottom: 6px;
+}
+
+/* 名次芯片：平行四边形，金/银/铜 */
 .rk {
   display: inline-block;
   min-width: 30px;
@@ -204,8 +245,9 @@ td.pos { width: 52px; }
   background: rgba(255,255,255,0.08);
   color: var(--ink-dim);
 }
-tr.p1 .rk { background: var(--hot); color: #fff; }
-tr.p2 .rk, tr.p3 .rk { background: var(--ink); color: #0c0e14; }
+tr.p1 .rk { background: #ffc440; color: #141414; }
+tr.p2 .rk { background: #d4d9e6; color: #141414; }
+tr.p3 .rk { background: #e09858; color: #141414; }
 td.pts { text-align: right; font-weight: 700; font-family: var(--num); font-size: 15px; }
 td.team { color: var(--ink-dim); font-size: 13px; }
 
