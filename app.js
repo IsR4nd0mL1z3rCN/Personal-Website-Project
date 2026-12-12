@@ -90,6 +90,15 @@ document.querySelectorAll("[data-view-link]").forEach(el => {
 const esc = s => String(s).replace(/[&<>"]/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+// 名次行：平行四边形名次芯片（P1 橙红 / P2-3 白底）
+const rkRow = (pos, name, team, pts, cls = "") => `
+  <tr class="${cls}">
+    <td class="pos"><span class="rk">${pos}</span></td>
+    <td>${esc(name)}</td>
+    <td class="team">${esc(team)}</td>
+    <td class="pts">${pts}</td>
+  </tr>`;
+
 /* ================= F1 数据（1 个请求拿全部） ================= */
 async function loadF1() {
   const [dBody, cBody, rBody] = ["#driver-standings tbody", "#constructor-standings tbody", "#latest-race tbody"]
@@ -102,30 +111,17 @@ async function loadF1() {
     if (!res.ok) throw new Error(`API ${res.status}`);
     const data = await res.json();
 
-    dBody.innerHTML = data.driverStandings.map((d, i) => `
-      <tr class="${i < 3 ? "top-3" : ""}">
-        <td class="pos">${i + 1}</td>
-        <td>${esc(d.name)}</td>
-        <td class="team">${esc(d.team)}</td>
-        <td class="pts">${d.pts}</td>
-      </tr>`).join("");
+    dBody.innerHTML = data.driverStandings.map((d, i) =>
+      rkRow(i + 1, d.name, d.team, d.pts, `p${i + 1}`)).join("");
 
-    cBody.innerHTML = data.constructorStandings.map((c, i) => `
-      <tr class="${i < 3 ? "top-3" : ""}">
-        <td class="pos">${i + 1}</td>
-        <td colspan="2">${esc(c.team)}</td>
-        <td class="pts">${c.pts}</td>
-      </tr>`).join("");
+    cBody.innerHTML = data.constructorStandings.map((c, i) =>
+      rkRow(i + 1, c.team, "", c.pts, `p${i + 1}`)).join("");
 
     rBody.innerHTML =
       `<tr><td colspan="4" style="color:var(--accent);font-weight:700;padding-bottom:12px">${esc(data.latest.title)}</td></tr>` +
-      data.latest.results.map(r => `
-        <tr class="${typeof r.position === "number" && r.position <= 3 ? "top-3" : ""}">
-          <td class="pos">${r.position}</td>
-          <td>${esc(r.name)}</td>
-          <td class="team">${esc(r.team)}</td>
-          <td class="pts">${r.points}</td>
-        </tr>`).join("");
+      data.latest.results.map(r =>
+        rkRow(r.position, r.name, r.team, r.points,
+          typeof r.position === "number" ? `p${r.position}` : "")).join("");
   } catch (e) {
     console.error("F1 数据加载失败", e);
     const msg = `<tr><td colspan="4" style="color:var(--ink-dim)">${esc(t("loadFail")(e.message))}</td></tr>`;
@@ -151,7 +147,7 @@ function renderTodos() {
   document.getElementById("todo-empty").style.display = todos.length ? "none" : "block";
   list.innerHTML = todos.map(todo => `
     <li class="todo-item ${todo.done ? "done" : ""}" data-id="${todo.id}">
-      <button class="box" title="done">${todo.done ? "◆" : ""}</button>
+      <button class="box" title="done">${todo.done ? "✓" : ""}</button>
       <span class="text">${esc(todo.text)}</span>
       <button class="del" title="del">×</button>
     </li>`).join("");
