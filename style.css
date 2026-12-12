@@ -18,7 +18,7 @@
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: "Segoe UI","Saira", "PingFang SC", "Microsoft YaHei", sans-serif;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -61,7 +61,7 @@ body {
 }
 .logo {
   font-weight: 800;
-  letter-spacing: 4px;
+  letter-spacing: 2px;
   font-size: 15px;
   cursor: pointer;
   display: flex;
