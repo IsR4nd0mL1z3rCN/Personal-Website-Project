@@ -209,7 +209,7 @@ td.pos { width: 52px; }
 #driver-standings tr.p3, #constructor-standings tr.p3, #latest-race tr.p3 { background: linear-gradient(90deg,
   rgba(228,152,88,0.42), rgba(228,152,88,0.09) 42%, transparent 70%); }
 /* 积分区蓝光：从右向左（数字在右侧） */
-td.pts {
+#latest-race td.pts {
   background: linear-gradient(270deg,
     rgba(62,198,255,0.38), rgba(62,198,255,0.06) 45%, transparent 75%);
 }
