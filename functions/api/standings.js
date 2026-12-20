@@ -70,6 +70,13 @@ async function aggregate() {
     name: d.full_name || `#${d.driver_number}`,
     team: d.team_name || "—",
   }]));
+    // 旧车号/代打车手不在本站名单里（31 Ocon、22 Tsunoda、50 Hirakawa 等）：
+  // 按车号反查全历史，取最近一次有车队信息的那条补上
+  for (const n of pick.dr.map(r => r.driver_number).filter(n => !info.has(n))) {
+    const hist = await fetchJson(`${OPENF1}/drivers?driver_number=${n}`).catch(() => []);
+    const last = hist.filter(d => d.team_name).sort((a, b) => a.session_key - b.session_key).at(-1);
+    if (last) info.set(n, { name: last.full_name || `#${n}`, team: last.team_name });
+  }
   const meta = n => info.get(n) || { name: `#${n}`, team: "—" };
 
   // OpenF1 没有完赛时间：尝试从 Ergast 系（jolpi.ca）按车号+日期合并 Time 字段
@@ -128,6 +135,7 @@ async function aggregate() {
       const byTeam = new Map();
       for (const r of pick.dr) {
         const team = meta(r.driver_number).team;
+        if (team === "—") continue;   // 反查也失败的车手不并入车队榜
         byTeam.set(team, (byTeam.get(team) || 0) + num(r.points_current));
       }
       return [...byTeam.entries()].sort((a, b) => b[1] - a[1])
