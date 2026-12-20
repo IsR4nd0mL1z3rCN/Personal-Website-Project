@@ -424,3 +424,44 @@ tr.p1 .rk, tr.p2 .rk, tr.p3 .rk {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+
+/* ===== 12-20 表格与光效修正（覆盖上方旧规则） ===== */
+/* 关键：collapse 会让 tr 渐变不渲染，改 separate 后金/银/铜整行光束才会显示 */
+table { border-collapse: separate; border-spacing: 0; }
+
+/* 车手榜/车队榜积分区一律去掉蓝光；蓝光只留给 GP 正赛结果表 */
+#driver-standings td.pts, #constructor-standings td.pts { background: none; }
+#latest-race td.pts {
+  background: linear-gradient(270deg,
+    rgba(62,198,255,0.38), rgba(62,198,255,0.06) 45%, transparent 75%);
+}
+
+/* P1/P2/P3 金/银/铜行光束（稍加强，手机和桌面都看得清） */
+#driver-standings tr.p1, #constructor-standings tr.p1, #latest-race tr.p1 { background: linear-gradient(90deg,
+  rgba(255,196,64,0.58), rgba(255,196,64,0.16) 45%, transparent 78%); }
+#driver-standings tr.p2, #constructor-standings tr.p2, #latest-race tr.p2 { background: linear-gradient(90deg,
+  rgba(212,218,230,0.50), rgba(212,218,230,0.13) 45%, transparent 78%); }
+#driver-standings tr.p3, #constructor-standings tr.p3, #latest-race tr.p3 { background: linear-gradient(90deg,
+  rgba(228,152,88,0.50), rgba(228,152,88,0.13) 45%, transparent 78%); }
+
+/* 表格紧凑、填满空白：名字列吃掉剩余宽度，车队/积分/差距紧凑靠右 */
+td { padding: 10px 8px; }
+td.pos { width: 46px; }
+td.name { width: 100%; white-space: nowrap; font-weight: 600; }
+td.team { white-space: nowrap; }
+tr.colhead td.max, tr.colhead td.gap { text-align: right; }
+
+/* 车队榜车队名下的积分比例条 */
+td.cname { width: 100%; padding-right: 22px; }
+.tname { font-size: 14px; font-weight: 600; }
+.bar { margin-top: 6px; height: 3px; background: rgba(255,255,255,0.07); overflow: hidden; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, rgba(62,198,255,0.9), rgba(62,198,255,0.25)); }
+
+/* 移动端小屏：隐藏 MAX 列防横向滚动，面板内边距收窄 */
+@media (max-width: 640px) {
+  .panel { padding: 16px 14px; }
+  td { padding: 10px 6px; font-size: 13px; }
+  #driver-standings .max { display: none; }
+  td.time { width: auto; }
+}
