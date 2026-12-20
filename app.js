@@ -90,24 +90,49 @@ document.querySelectorAll("[data-view-link]").forEach(el => {
 const esc = s => String(s).replace(/[&<>"]/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-// 名次行：平行四边形名次芯片（锁定前三金/银/铜），time 仅正赛结果表传入，max/gap 仅车手榜传入
-const rkRow = (pos, name, team, pts, cls = "", time = undefined, max = undefined, gap = undefined) => `
-  <tr class="${cls}">
-    <td class="pos"><span class="rk">${pos}</span></td>
-    <td>${esc(name)}</td>
-    <td class="team">${esc(team)}</td>
-    <td class="pts">${pts}</td>
-    ${max !== undefined ? `<td class="max">${max}</td>` : ""}
-    ${gap !== undefined ? `<td class="gap">${gap > 0 ? "-" + gap : "—"}</td>` : ""}
-    ${time !== undefined ? `<td class="time">${esc(time)}</td>` : ""}
+// 名次行：平行四边形名次芯片，前三名挂 p1/p2/p3 光效类
+const posChip = pos => `<td class="pos"><span class="rk">${pos}</span></td>`;
+const gapTxt = g => (g > 0 ? `-${g}` : "—");
+
+const driverRow = (d, i) => `
+  <tr class="${i < 3 ? `p${i + 1}` : ""}">
+    ${posChip(i + 1)}
+    <td class="name">${esc(d.name)}</td>
+    <td class="team">${esc(d.team)}</td>
+    <td class="pts">${d.pts}</td>
+    <td class="max">${d.max ?? "—"}</td>
+    <td class="gap">${gapTxt(d.gap ?? 0)}</td>
+  </tr>`;
+
+// 车队榜：车队名下加积分比例条（相对榜首），右侧跟积分与差距，消除空列
+const constructorRow = (c, i, leaderPts) => {
+  const pct = leaderPts > 0 ? Math.max(2, Math.round(c.pts / leaderPts * 100)) : 0;
+  const gap = Math.max(0, (leaderPts || 0) - c.pts);
+  return `
+  <tr class="${i < 3 ? `p${i + 1}` : ""}">
+    ${posChip(i + 1)}
+    <td class="cname"><div class="tname">${esc(c.team)}</div><div class="bar"><i style="width:${pct}%"></i></div></td>
+    <td class="pts">${c.pts}</td>
+    <td class="gap">${gapTxt(gap)}</td>
+  </tr>`;
+};
+
+const raceRow = (r, hasTime) => `
+  <tr class="${typeof r.position === "number" && r.position <= 3 ? `p${r.position}` : ""}">
+    ${posChip(r.position)}
+    <td class="name">${esc(r.name)}</td>
+    <td class="team">${esc(r.team)}</td>
+    <td class="pts">${r.points}</td>
+    ${hasTime ? `<td class="time">${esc(r.time ?? "—")}</td>` : ""}
   </tr>`;
 
 /* ================= F1 数据（1 个请求拿全部） ================= */
 async function loadF1() {
-  const [dBody, cBody, rBody] = ["#driver-standings tbody", "#constructor-standings tbody", "#latest-race tbody"]
-    .map(sel => document.querySelector(sel));
-  const loading = `<tr><td colspan="4" style="color:var(--ink-dim)">${t("loading")}</td></tr>`;
-  dBody.innerHTML = cBody.innerHTML = rBody.innerHTML = loading;
+  const dBody = document.querySelector("#driver-standings tbody");
+  const cBody = document.querySelector("#constructor-standings tbody");
+  const rBody = document.querySelector("#latest-race tbody");
+  dBody.innerHTML = cBody.innerHTML = rBody.innerHTML =
+    `<tr><td colspan="6" style="color:var(--ink-dim)">${t("loading")}</td></tr>`;
 
   try {
     const res = await fetch(API_URL);
@@ -116,29 +141,27 @@ async function loadF1() {
 
     dBody.innerHTML =
       `<tr class="colhead"><td>POS</td><td>DRIVER</td><td>TEAM</td><td class="pts">PTS</td><td class="max">MAX</td><td class="gap">GAP</td></tr>` +
-      data.driverStandings.map((d, i) =>
-        rkRow(i + 1, d.name, d.team, d.pts, d.locked ? `p${i + 1}` : "",
-          undefined, d.max, d.gap)).join("");
+      data.driverStandings.map((d, i) => driverRow(d, i)).join("");
 
-    cBody.innerHTML = data.constructorStandings.map((c, i) =>
-      rkRow(i + 1, c.team, "", c.pts, `p${i + 1}`)).join("");
+    const cLeader = data.constructorStandings[0]?.pts || 0;
+    cBody.innerHTML =
+      `<tr class="colhead"><td>POS</td><td>CONSTRUCTOR</td><td class="pts">PTS</td><td class="gap">GAP</td></tr>` +
+      data.constructorStandings.map((c, i) => constructorRow(c, i, cLeader)).join("");
 
     const hasTime = !!data.latest.hasTime;
     rBody.innerHTML =
       `<tr><td colspan="${hasTime ? 5 : 4}" style="color:var(--accent);font-weight:700;padding-bottom:12px">${esc(data.latest.title)}</td></tr>` +
       (hasTime ? `<tr class="colhead"><td>POS</td><td>DRIVER</td><td>TEAM</td><td style="text-align:right">PTS</td><td class="time">TIME</td></tr>` : "") +
-      data.latest.results.map(r =>
-        rkRow(r.position, r.name, r.team, r.points,
-          typeof r.position === "number" ? `p${r.position}` : "",
-          hasTime ? (r.time ?? "—") : undefined)).join("");
+      data.latest.results.map(r => raceRow(r, hasTime)).join("");
   } catch (e) {
     console.error("F1 数据加载失败", e);
-    const msg = `<tr><td colspan="4" style="color:var(--ink-dim)">${esc(t("loadFail")(e.message))}</td></tr>`;
-    dBody.innerHTML = cBody.innerHTML = rBody.innerHTML = msg;
+    dBody.innerHTML = cBody.innerHTML = rBody.innerHTML =
+      `<tr><td colspan="4" style="color:var(--ink-dim)">${esc(t("loadFail")(e.message))}</td></tr>`;
   }
 }
 
 loadF1();
+
 
 /* ================= Cloud TXT（服务端同步版） ================= */
 let todoKey = localStorage.getItem("todo_key");  // 访问口令，只存浏览器
