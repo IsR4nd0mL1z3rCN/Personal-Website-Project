@@ -22,11 +22,9 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  /* 星座网格背景：细线 + 圆点 */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg stroke='rgba(255,255,255,0.05)' stroke-width='1'%3E%3Cpath d='M0 300 L120 120 L240 200 L360 40' fill='none'/%3E%3Cpath d='M0 120 L120 200 L240 60 L360 160' fill='none'/%3E%3Cpath d='M120 0 L120 120 M240 200 L240 360' fill='none'/%3E%3C/g%3E%3Cg fill='rgba(255,255,255,0.08)'%3E%3Ccircle cx='120' cy='120' r='2'/%3E%3Ccircle cx='240' cy='200' r='2'/%3E%3Ccircle cx='0' cy='300' r='2'/%3E%3Ccircle cx='360' cy='40' r='2'/%3E%3Ccircle cx='120' cy='200' r='2'/%3E%3Ccircle cx='240' cy='60' r='2'/%3E%3Ccircle cx='0' cy='120' r='2'/%3E%3Ccircle cx='360' cy='160' r='2'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* ===== 菱形小符号（保留作点缀） ===== */
 .dia {
   display: inline-block;
   width: 7px; height: 7px;
@@ -36,17 +34,9 @@ body {
   flex: none;
 }
 
-/* ===== 平行四边形芯片系统 ===== */
-.skew {
-  display: inline-block;
-  transform: skewX(-14deg);
-}
-.skew > * {
-  display: inline-block;
-  transform: skewX(14deg);  /* 内容回正，只切外形 */
-}
+.skew { display: inline-block; transform: skewX(-14deg); }
+.skew > * { display: inline-block; transform: skewX(14deg); }
 
-/* ===== 顶栏 ===== */
 .topbar {
   display: flex;
   align-items: center;
@@ -84,25 +74,14 @@ body {
   clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
   transition: background .15s, color .15s;
 }
-.tab i {
-  font-style: normal;
-  font-size: 10px;
-  margin-right: 7px;
-  font-family: var(--num);
-}
+.tab i { font-style: normal; font-size: 10px; margin-right: 7px; font-family: var(--num); }
 .tab:hover, .lang-btn:hover { background: var(--panel-hi); color: var(--ink); }
-.tab.active {
-  background: var(--ink);
-  color: #0c0e14;
-  font-weight: 700;
-}
+.tab.active { background: var(--ink); color: #0c0e14; font-weight: 700; }
 .tab.active i { color: var(--hot); }
 
-/* ===== 视图容器 ===== */
 .view { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 44px 28px 64px; }
 .hidden { display: none; }
 
-/* ===== Home ===== */
 .slogan {
   font-size: clamp(30px, 5vw, 46px);
   font-weight: 800;
@@ -148,25 +127,14 @@ body {
   letter-spacing: 2px;
   margin-bottom: 14px;
 }
-.module-card h3 {
-  font-size: 17px;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-}
+.module-card h3 { font-size: 17px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 10px; }
 .module-card p { font-size: 13px; color: var(--ink-dim); line-height: 1.7; flex: 1; }
-.module-card .go {
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: var(--ink-dim);
-  margin-top: 16px;
-}
+.module-card .go { font-size: 12px; letter-spacing: 2px; color: var(--ink-dim); margin-top: 16px; }
 .module-card:hover .go { color: var(--accent); }
 .module-card.placeholder { cursor: default; border: 1px dashed var(--line); clip-path: none; background: transparent; }
 .module-card.placeholder::before { display: none; }
 .module-card.placeholder:hover { transform: none; filter: none; }
 
-/* ===== F1 面板 ===== */
 .panel {
   background: var(--panel);
   backdrop-filter: blur(6px);
@@ -184,39 +152,46 @@ body {
   display: flex;
   align-items: center;
 }
-
 .standings-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 800px) { .standings-row { grid-template-columns: 1fr; } }
 
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-td { padding: 8px 8px; border-bottom: 1px solid var(--line); }
+/* 必须 separate：collapse 下 tr 的渐变背景不渲染（这是之前看不到金光的原因之一） */
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+td { padding: 10px 8px; border-bottom: 1px solid var(--line); }
 tr:last-child td { border-bottom: none; }
-td.pos { width: 52px; }
+td.pos { width: 46px; }
 
-/* ===== 行光效：从左侧排名数字开始的横向光束，向右渐弱 =====
-   默认白光；p1 金 / p2 银 / p3 铜 */
-#driver-standings tr,
-#constructor-standings tr,
-#latest-race tr {
-  background: linear-gradient(90deg,
-    rgba(255,255,255,0.14), rgba(255,255,255,0.04) 42%, transparent 70%);
+/* ===== 行光效 =====
+   车手榜/车队榜：背景光就是差距条，宽度由内联 --w 控制（最少 56px） */
+#driver-standings tbody tr, #constructor-standings tbody tr {
+  background-image: linear-gradient(90deg, rgba(255,255,255,0.40) 0%, rgba(255,255,255,0.16) 72%, rgba(255,255,255,0) 100%);
+  background-size: var(--w, max(56px, 100%)) 100%;
+  background-repeat: no-repeat;
 }
-/* 注意：必须带表 ID，否则优先级压不过上面的 #driver-standings tr，金光不生效 */
-#driver-standings tr.p1, #constructor-standings tr.p1, #latest-race tr.p1 { background: linear-gradient(90deg,
-  rgba(255,196,64,0.48), rgba(255,196,64,0.12) 42%, transparent 70%); }
-#driver-standings tr.p2, #constructor-standings tr.p2, #latest-race tr.p2 { background: linear-gradient(90deg,
-  rgba(212,218,230,0.42), rgba(212,218,230,0.09) 42%, transparent 70%); }
-#driver-standings tr.p3, #constructor-standings tr.p3, #latest-race tr.p3 { background: linear-gradient(90deg,
-  rgba(228,152,88,0.42), rgba(228,152,88,0.09) 42%, transparent 70%); }
-tr:hover { filter: brightness(1.3); }
+#driver-standings tbody tr.p1, #constructor-standings tbody tr.p1 {
+  background-image: linear-gradient(90deg, rgba(255,200,60,0.64) 0%, rgba(255,200,60,0.24) 72%, rgba(255,200,60,0) 100%);
+}
+#driver-standings tbody tr.p2, #constructor-standings tbody tr.p2 {
+  background-image: linear-gradient(90deg, rgba(228,234,248,0.60) 0%, rgba(228,234,248,0.22) 72%, rgba(228,234,248,0) 100%);
+}
+#driver-standings tbody tr.p3, #constructor-standings tbody tr.p3 {
+  background-image: linear-gradient(90deg, rgba(236,158,88,0.62) 0%, rgba(236,158,88,0.22) 72%, rgba(236,158,88,0) 100%);
+}
 
-/* 积分区蓝光：从右向左（数字在右侧） */
+/* GP 正赛结果：固定宽度行光 + 积分区蓝光（只有这张表有蓝光） */
+#latest-race tbody tr {
+  background-image: linear-gradient(90deg, rgba(255,255,255,0.36) 0%, rgba(255,255,255,0.12) 55%, rgba(255,255,255,0) 100%);
+  background-size: 78% 100%;
+  background-repeat: no-repeat;
+}
+#latest-race tbody tr.p1 { background-image: linear-gradient(90deg, rgba(255,200,60,0.60) 0%, rgba(255,200,60,0.20) 55%, rgba(255,200,60,0) 100%); }
+#latest-race tbody tr.p2 { background-image: linear-gradient(90deg, rgba(228,234,248,0.55) 0%, rgba(228,234,248,0.18) 55%, rgba(228,234,248,0) 100%); }
+#latest-race tbody tr.p3 { background-image: linear-gradient(90deg, rgba(236,158,88,0.58) 0%, rgba(236,158,88,0.18) 55%, rgba(236,158,88,0) 100%); }
 #latest-race td.pts {
-  background: linear-gradient(270deg,
-    rgba(62,198,255,0.38), rgba(62,198,255,0.06) 45%, transparent 75%);
+  background: linear-gradient(270deg, rgba(62,198,255,0.42), rgba(62,198,255,0.07) 48%, transparent 80%);
 }
+tr:hover { filter: brightness(1.22); }
 
-/* 完赛时间列 */
 td.time {
   text-align: right;
   font-family: var(--num);
@@ -225,16 +200,14 @@ td.time {
   white-space: nowrap;
   width: 110px;
 }
-/* 理论最高 / 距榜首（暗色数字，无蓝光） */
 td.max, td.gap {
   text-align: right;
   font-family: var(--num);
   font-size: 12px;
   color: var(--ink-dim);
   white-space: nowrap;
-  width: 62px;
+  width: 56px;
 }
-/* 表头小字行（仅正赛结果有时间列时出现） */
 tr.colhead td {
   font-size: 10px;
   letter-spacing: 2px;
@@ -242,8 +215,9 @@ tr.colhead td {
   color: var(--ink-dim);
   padding-bottom: 6px;
 }
+tr.colhead td.max, tr.colhead td.gap { text-align: right; }
+tr.colhead td.pts { text-align: right; font-family: var(--num); }
 
-/* 名次芯片：平行四边形，金/银/铜 */
 .rk {
   display: inline-block;
   min-width: 30px;
@@ -256,11 +230,16 @@ tr.colhead td {
   background: rgba(255,255,255,0.08);
   color: var(--ink-dim);
 }
-tr.p1 .rk { background: #ffc440; color: #141414; }
-tr.p2 .rk { background: #d4d9e6; color: #141414; }
-tr.p3 .rk { background: #e09858; color: #141414; }
-td.pts { text-align: right; font-weight: 700; font-family: var(--num); font-size: 15px; }
-td.team { color: var(--ink-dim); font-size: 13px; }
+tr.p1 .rk { background-color: #ffc440; color: #141414; }
+tr.p2 .rk { background-color: #d4d9e6; color: #141414; }
+tr.p3 .rk { background-color: #e09858; color: #141414; }
+td.pts { text-align: right; font-weight: 700; font-family: var(--num); font-size: 15px; width: 62px; }
+td.team { color: var(--ink-dim); font-size: 13px; white-space: nowrap; }
+
+/* 名字列吃掉剩余空间，列紧凑靠右 */
+td.name { width: 100%; white-space: nowrap; font-weight: 600; }
+td.cname { width: 100%; white-space: nowrap; font-weight: 600; padding-right: 20px; }
+body { overflow-x: clip; }
 
 /* ===== Cloud TXT ===== */
 .txt-panel {
@@ -308,18 +287,10 @@ td.team { color: var(--ink-dim); font-size: 13px; }
 .todo-item.done .box { background: var(--accent); border-color: var(--accent); color: #0c0e14; font-weight: 700; }
 .todo-item .text { flex: 1; font-size: 15px; line-height: 1.5; word-break: break-all; }
 .todo-item.done .text { color: var(--ink-dim); }
-.todo-item .del {
-  background: none; border: none;
-  color: var(--ink-dim);
-  cursor: pointer;
-  font-size: 16px;
-  padding: 0 2px;
-  flex: none;
-}
+.todo-item .del { background: none; border: none; color: var(--ink-dim); cursor: pointer; font-size: 16px; padding: 0 2px; flex: none; }
 .todo-item .del:hover { color: var(--hot); }
 
 .empty { color: var(--ink-dim); text-align: center; padding: 30px 0; font-size: 13px; }
-
 #todo-form { display: flex; gap: 12px; padding: 14px 24px 18px; align-items: center; }
 #todo-input {
   flex: 1;
@@ -357,111 +328,44 @@ td.team { color: var(--ink-dim); font-size: 13px; }
   text-transform: lowercase;
 }
 
-
-/* ================= 动画效果（12-20 追加；桌面/移动端自适应） ================= */
-/* 原则：只用 transform/opacity 动画（GPU 合成，手机也流畅）；所有动画均可单独删除该组即可关闭 */
-
-/* 1. 视图切换淡入上移（切 Home/F1/TXT 时播放；display:none 切换会自动重播，无需改 JS） */
-@keyframes viewIn {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+/* ===== 动画（桌面/移动端自适应） ===== */
+@keyframes viewIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .view { animation: viewIn .32s cubic-bezier(.22,.8,.32,1); }
-
-/* 2. 表格行依次浮现（名次从上到下依次入场） */
-@keyframes rowIn {
-  from { opacity: 0; transform: translateX(-12px); }
-  to   { opacity: 1; transform: translateX(0); }
+@keyframes rowIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+#driver-standings tbody tr, #constructor-standings tbody tr, #latest-race tbody tr {
+  animation: rowIn .34s cubic-bezier(.2,.7,.3,1) backwards;
 }
-#driver-standings tbody tr,
-#constructor-standings tbody tr,
-#latest-race tbody tr { animation: rowIn .38s cubic-bezier(.2,.7,.3,1) backwards; }
-#driver-standings tbody tr:nth-child(2), #constructor-standings tbody tr:nth-child(2), #latest-race tbody tr:nth-child(2) { animation-delay: .04s; }
-#driver-standings tbody tr:nth-child(3), #constructor-standings tbody tr:nth-child(3), #latest-race tbody tr:nth-child(3) { animation-delay: .08s; }
-#driver-standings tbody tr:nth-child(4), #constructor-standings tbody tr:nth-child(4), #latest-race tbody tr:nth-child(4) { animation-delay: .12s; }
-#driver-standings tbody tr:nth-child(5), #constructor-standings tbody tr:nth-child(5), #latest-race tbody tr:nth-child(5) { animation-delay: .16s; }
-#driver-standings tbody tr:nth-child(6), #constructor-standings tbody tr:nth-child(6), #latest-race tbody tr:nth-child(6) { animation-delay: .20s; }
-#driver-standings tbody tr:nth-child(n+7) { animation-delay: .24s; }
-
-/* 3. 金/银/铜名次芯片流光扫过（高光从芯片上掠过） */
 @keyframes chipShine {
   0%, 55%  { background-position: 130% 0; }
   100%     { background-position: -30% 0; }
 }
 tr.p1 .rk, tr.p2 .rk, tr.p3 .rk {
-  background-image: linear-gradient(115deg,
-    transparent 38%, rgba(255,255,255,0.75) 50%, transparent 62%);
+  background-image: linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.75) 50%, transparent 62%);
   background-size: 240% 100%;
-  background-position: 130% 0;
   animation: chipShine 3.6s ease-in-out infinite;
 }
-
-/* 4. 文字光晕呼吸（logo / 大标语 / CLOUD.TXT 标题，缓慢脉动） */
 @keyframes glowBreathe {
   0%, 100% { text-shadow: 0 0 12px rgba(62,198,255,0.30); }
-  50%      { text-shadow: 0 0 22px rgba(62,198,255,0.65); }
+  50%      { text-shadow: 0 0 22px rgba(62,198,255,0.62); }
 }
 .logo, .slogan, .txt-title { animation: glowBreathe 4.5s ease-in-out infinite; }
-
-/* 5. 交互反馈：卡片悬停（仅鼠标/触控板设备）+ 按钮按压回弹（触屏与鼠标都生效） */
-.module-card { transition: background .18s, transform .18s, filter .18s; }
 @media (hover: hover) and (pointer: fine) {
   .module-card:hover { transform: translateY(-4px) scale(1.012); }
-  .module-card:hover h3 { text-shadow: 0 0 12px rgba(62,198,255,0.5); }
 }
-.tab, .lang-btn, .add-btn, .box, .del { transition: transform .12s ease, background .15s, color .15s; }
 .tab:active, .lang-btn:active, .add-btn:active { transform: scale(0.93); }
-.todo-item .box:active { transform: scale(0.85); }
-.todo-item { transition: background .15s; }
 
-/* 6. 移动端适配：位移幅度更小、延时更短，弱网/小屏看起来更利落 */
-@media (max-width: 800px) {
-  @keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  @keyframes rowIn  { from { opacity: 0; transform: translateX(-7px); } to { opacity: 1; transform: none; } }
-}
-
-/* 7. 无障碍：系统开了"减少动态效果"就全部关闭动画（iOS/Android/Windows 均遵循） */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
-
-
-/* ===== 12-20 表格与光效修正（覆盖上方旧规则） ===== */
-/* 关键：collapse 会让 tr 渐变不渲染，改 separate 后金/银/铜整行光束才会显示 */
-table { border-collapse: separate; border-spacing: 0; }
-
-/* 车手榜/车队榜积分区一律去掉蓝光；蓝光只留给 GP 正赛结果表 */
-#driver-standings td.pts, #constructor-standings td.pts { background: none; }
-#latest-race td.pts {
-  background: linear-gradient(270deg,
-    rgba(62,198,255,0.38), rgba(62,198,255,0.06) 45%, transparent 75%);
-}
-
-/* P1/P2/P3 金/银/铜行光束（稍加强，手机和桌面都看得清） */
-#driver-standings tr.p1, #constructor-standings tr.p1, #latest-race tr.p1 { background: linear-gradient(90deg,
-  rgba(255,196,64,0.58), rgba(255,196,64,0.16) 45%, transparent 78%); }
-#driver-standings tr.p2, #constructor-standings tr.p2, #latest-race tr.p2 { background: linear-gradient(90deg,
-  rgba(212,218,230,0.50), rgba(212,218,230,0.13) 45%, transparent 78%); }
-#driver-standings tr.p3, #constructor-standings tr.p3, #latest-race tr.p3 { background: linear-gradient(90deg,
-  rgba(228,152,88,0.50), rgba(228,152,88,0.13) 45%, transparent 78%); }
-
-/* 表格紧凑、填满空白：名字列吃掉剩余宽度，车队/积分/差距紧凑靠右 */
-td { padding: 10px 8px; }
-td.pos { width: 46px; }
-td.name { width: 100%; white-space: nowrap; font-weight: 600; }
-td.team { white-space: nowrap; }
-tr.colhead td.max, tr.colhead td.gap { text-align: right; }
-
-/* 车队榜车队名下的积分比例条 */
-td.cname { width: 100%; padding-right: 22px; }
-.tname { font-size: 14px; font-weight: 600; }
-.bar { margin-top: 6px; height: 3px; background: rgba(255,255,255,0.07); overflow: hidden; }
-.bar i { display: block; height: 100%; background: linear-gradient(90deg, rgba(62,198,255,0.9), rgba(62,198,255,0.25)); }
-
-/* 移动端小屏：隐藏 MAX 列防横向滚动，面板内边距收窄 */
+/* 手机竖屏适配：小屏隐藏 MAX 列，导航收紧 */
 @media (max-width: 640px) {
-  .panel { padding: 16px 14px; }
-  td { padding: 10px 6px; font-size: 13px; }
+  .topbar { padding: 12px 14px; }
+  .tabs { gap: 4px; }
+  .tab, .lang-btn { padding: 8px 11px; font-size: 11px; letter-spacing: 1px; }
+  .tab i { display: none; }
+  .view { padding: 24px 14px 48px; }
+  .panel { padding: 16px 12px; }
+  td { padding: 9px 6px; font-size: 13px; }
   #driver-standings .max { display: none; }
   td.time { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
